@@ -1,0 +1,105 @@
+import React, { useState } from 'react';
+import './Menu.css';
+import MenuElement from './Menu_Element/Menu_Element';
+import { useDispatch, useSelector } from 'react-redux';
+import { RootState } from '../../Redux/store';
+import { addToCart } from '../../Redux/cartSlice';
+import { useAuth } from '../AuthProvider';
+
+const categories = ['Dessert', 'Dinner', 'Breakfast'];
+
+const Menu: React.FC = () => {
+    const [activeCategory, setActiveCategory] = useState<string>('All');
+    const [visibleItems, setVisibleItems] = useState<number>(6);
+    const [showPhoneNumber, setShowPhoneNumber] = useState<boolean>(false);
+    const dispatch = useDispatch();
+    const { items, loading, error } = useSelector((state: RootState) => state.menu);
+    const { isAuthenticated } = useAuth();
+
+    const updateCart = (item: { id: string; name: string; quantity: number; price: number; img: string }) => {
+        if (!isAuthenticated()) {
+            alert('You must be logged in to add items to the cart.');
+            return;
+        }
+        dispatch(addToCart(item));
+    };
+
+    if (loading) return <p>Loading...</p>;
+    if (error) return <p>Error loading menu: {error}</p>;
+
+    const handlePhoneHover = () => {
+        setShowPhoneNumber(true);
+    };
+
+    const handlePhoneLeave = () => {
+        setShowPhoneNumber(false);
+    };
+
+    const handleCategoryClick = (category: string) => {
+        setActiveCategory(category);
+    };
+
+    const handleSeeMore = () => {
+        setVisibleItems(visibleItems + 6);
+    };
+
+    const filteredItems =
+        activeCategory === 'All'
+            ? items
+            : items.filter((item) => item.category === activeCategory);
+
+    const MenuItems = filteredItems.slice(0, visibleItems).map((item) => (
+        <MenuElement
+            key={item.id}
+            name={item.name}
+            desc={item.desc}
+            price={item.price}
+            img={item.img}
+            updateCart={() => updateCart({ ...item, quantity: 1 })}
+        />
+    ));
+
+    return (
+        <div className='menu'>
+            <h1>Browse our menu</h1>
+            <p>
+                Use our menu to place an order online, or{' '}
+                <span onMouseEnter={handlePhoneHover} onMouseLeave={handlePhoneLeave}>
+                    phone
+                </span>{' '}
+                our store
+                <br /> to place a pickup order. Fast and fresh food.
+            </p>
+            <div className='menu__buttons'>
+                <button
+                    className={activeCategory === 'All' ? 'active' : ''}
+                    onClick={() => handleCategoryClick('All')}
+                >
+                    All
+                </button>
+                {categories.map((category) => (
+                    <button
+                        key={category}
+                        className={activeCategory === category ? 'active' : ''}
+                        onClick={() => handleCategoryClick(category)}
+                    >
+                        {category}
+                    </button>
+                ))}
+            </div>
+            <div className='menu__elements'>{MenuItems}</div>
+            {visibleItems < filteredItems.length && (
+                <button className='see-more-button' onClick={handleSeeMore}>
+                    See More
+                </button>
+            )}
+            {showPhoneNumber && (
+                <div className='phone-popup'>
+                    <p>+3706535678</p>
+                </div>
+            )}
+        </div>
+    );
+};
+
+export default Menu;
